@@ -4,9 +4,16 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url)
+  
+  // Supabase sends these parameters in the confirmation email
   const code = requestUrl.searchParams.get('code')
+  const token_hash = requestUrl.searchParams.get('token_hash')
+  const type = requestUrl.searchParams.get('type')
+  const next = requestUrl.searchParams.get('next') || '/dashboard'
 
-  if (code) {
+  console.log('Auth callback received:', { code, token_hash, type, next })
+
+  if (code || token_hash) {
     const cookieStore = await cookies()
     
     const supabase = createServerClient(
@@ -32,18 +39,38 @@ export async function GET(request: NextRequest) {
       }
     )
     
-    // Exchange the code for a session
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
-    
-    if (!error) {
-      // Redirect to dashboard on successful confirmation
-      return NextResponse.redirect(
-        `${requestUrl.origin}/dashboard`
-      )
+    try {
+      // Try to exchange the code for a session
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code)
+        if (!error) {
+          console.log('Successfully exchanged code for session')
+          return NextResponse.redirect(`${requestUrl.origin}${next}`)
+        }
+      }
+      
+      // If code exchange failed or no code, try to verify the user
+      if (token_hash && type === 'signup') {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash,
+          type: 'signup'
+        })
+        
+        if (!error) {
+          console.log('Successfully verified signup')
+          return NextResponse.redirect(`${requestUrl.origin}${next}`)
+        }
+      }
+      
+      console.error('Failed to authenticate:', { code, token_hash, type })
+      
+    } catch (error) {
+      console.error('Error in auth callback:', error)
     }
   }
 
-  // If there's an error or no code, redirect to signin
+  // If there's an error or no valid parameters, redirect to signin
+  console.log('Redirecting to signin due to authentication failure')
   return NextResponse.redirect(
     `${requestUrl.origin}/auth/signin?error=Invalid confirmation link`
   )
