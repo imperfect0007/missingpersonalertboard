@@ -168,7 +168,7 @@ export function generateSightingNotificationEmail(
             </ul>
           </div>
           
-          <a href="${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}" class="button">View Full Report on Dashboard</a>
+          <a href="${process.env.NEXT_PUBLIC_SITE_URL}" class="button">View Full Report on Dashboard</a>
         </div>
         
         <div class="footer">
