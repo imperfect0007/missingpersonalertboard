@@ -1,0 +1,4 @@
+# Exclude Supabase functions from Next.js build
+supabase/functions/
+supabase/migrations/
+
